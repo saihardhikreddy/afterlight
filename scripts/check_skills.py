@@ -31,6 +31,16 @@ for folder in sorted(p for p in (ROOT / "skills").glob("*/*") if p.is_dir()):
 for skill in skills:
     if len(skill.relative_to(ROOT / "skills").parts) != 3:
         problems.append(f"{skill.relative_to(ROOT)}: SKILL.md belongs in skills/<category>/<skill-name>/")
+# Installed skills are looked up by name alone, not by category, so two skills with the same name
+# in different categories (ui/foo and webgl/foo) both passed here and then clashed: whichever was
+# installed second replaced the first.
+by_name = {}
+for skill in skills:
+    by_name.setdefault(skill.parent.name, []).append(skill.parent.relative_to(ROOT).as_posix())
+for name, folders in sorted(by_name.items()):
+    if len(folders) > 1:
+        problems.append(f"skill name '{name}' is used by {len(folders)} folders: {', '.join(folders)}")
+
 for skill in skills:
     rel = skill.relative_to(ROOT)
     before = len(problems)
