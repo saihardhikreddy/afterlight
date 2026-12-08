@@ -94,7 +94,10 @@ for skill in skills:
 
 # Skills are portable (CLAUDE.md): a path into one person's home folder works on their machine
 # only, and an agent elsewhere follows it to nothing. Checked in skill files and demos alike.
-MACHINE_PATH = re.compile(r"(?:/Users/|/home/)(?!user\b|you\b|name\b|me\b)[A-Za-z0-9._-]+/|\b[A-Za-z]:[\\/]Users[\\/]", re.I)
+# The same placeholder names (and <name>-style ones, which the name pattern can't match) pass on
+# Windows too: C:\Users\<you>\ or C:\Users\name\ used to fail while /Users/<you>/ passed.
+MACHINE_PATH = re.compile(
+    r"(?:/Users/|/home/|\b[A-Za-z]:[\\/]Users[\\/])(?!(?:user|you|name|me)[\\/])[A-Za-z0-9._-]+[\\/]", re.I)
 for f in sorted((ROOT / "skills").rglob("*")):
     if f.is_file() and f.suffix in {".md", ".html", ".js", ".mjs", ".css", ".py", ".json"} and "vendor" not in f.parts:
         for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
