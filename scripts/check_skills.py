@@ -15,7 +15,9 @@ LINK = re.compile(r"\]\(([^)#\s<]+)(?:#[^)]*)?(?:\s[^)]*)?\)")
 LINK_ANGLE = re.compile(r"\]\(<([^>#\n]+)(?:#[^>\n]*)?>")
 LINK_REF = re.compile(r"^ {0,3}\[[^\]\n]+\]:[ \t]*<?([^\s>#]+)", re.M)
 # Code is shown, not followed: a link-shaped example inside ``` fences or `inline code` isn't a link.
-CODE = re.compile(r"^(```|~~~).*?^\1[^\n]*$|`[^`\n]+`", re.S | re.M)
+# Fences may be indented, as they are inside a numbered step; only column-0 fences used to count, so
+# an example link in a step's code block was reported as broken.
+CODE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$|`[^`\n]+`", re.S | re.M)
 # /* block */ and <!-- HTML --> comments; // line comments only at the start of a line, so URLs survive.
 CODE_COMMENT = re.compile(r"/\*.*?\*/|<!--.*?-->|^\s*//[^\n]*", re.S | re.M)
 problems = []
