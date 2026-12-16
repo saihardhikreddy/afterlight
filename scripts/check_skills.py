@@ -123,6 +123,9 @@ LOADS = [
     re.compile(r"<link\b[^>]*?\bhref\s*=\s*[\"']([^\"']+)", re.I),
     re.compile(r"""(?:\bimport\b[^'"`;]*?\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]"""),
     re.compile(r"""url\(\s*['"]?([^'")]+)"""),
+    # CSS @import also takes a bare string. The JS import pattern above matched @import "x.css"
+    # too, took "x.css" for a bare module name and skipped it, so a missing stylesheet passed.
+    re.compile(r"""@import\s+['"]([^'"]+)['"]"""),
 ]
 # <img srcset> and <picture>'s <source srcset> name one or more candidates, each "url <descriptor>"
 # and comma-separated; a CDN URL hidden in a srcset slips past the src-only check above.
@@ -163,6 +166,7 @@ for demo_file in sorted((ROOT / "skills").rglob("demo/**/*")):
     found = [(pattern, t) for pattern in LOADS for t in pattern.findall(text)]
     found += [(IMPORT_MAP, t) for t in import_map_targets(text, rel)]
     found += [(SRCSET_ATTR, t) for t in srcset_urls(text)]
+    before = len(problems)
     for pattern, target in found:
         target = target.strip()
         if re.match(r"^(https?:)?//", target):
@@ -177,6 +181,8 @@ for demo_file in sorted((ROOT / "skills").rglob("demo/**/*")):
             path = (demo_file.parent / url_unquote(target.split("?")[0].split("#")[0]))
             if not path.exists():
                 problems.append(f"{rel}: loads {target}, which does not exist")
+    # One report per problem, even when two patterns match the same load (@import "https://...").
+    problems[before:] = list(dict.fromkeys(problems[before:]))
 
 for p in problems:
     print(p)
