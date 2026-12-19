@@ -14,6 +14,9 @@ LINK = re.compile(r"\]\(([^)#\s<]+)(?:#[^)]*)?(?:\s[^)]*)?\)")
 # [text](<my file.md>) and reference definitions, "[ref]: path.md" on a line of their own.
 LINK_ANGLE = re.compile(r"\]\(<([^>#\n]+)(?:#[^>\n]*)?>")
 LINK_REF = re.compile(r"^ {0,3}\[[^\]\n]+\]:[ \t]*<?([^\s>#]+)", re.M)
+# Markdown files may also hold raw HTML (a README banner as <img src=...>, <picture><source ...>,
+# <a href=...>), which GitHub renders; those paths were never checked, so a moved image passed.
+LINK_HTML = re.compile(r"<(?:img|source|a|video|audio)\b[^>]*?\b(?:src|href)\s*=\s*[\"']([^\"'#]+)", re.I)
 # Code is shown, not followed: a link-shaped example inside ``` fences or `inline code` isn't a link.
 # Fences may be indented, as they are inside a numbered step; only column-0 fences used to count, so
 # an example link in a step's code block was reported as broken.
@@ -110,7 +113,9 @@ for md in sorted(ROOT.rglob("*.md")):
     if any(part.startswith(".") or part == "node_modules" for part in md.relative_to(ROOT).parts):
         continue
     prose = CODE.sub("", md.read_text(encoding="utf-8"))
-    for target in LINK.findall(prose) + LINK_ANGLE.findall(prose) + LINK_REF.findall(prose):
+    prose = re.sub(r"<!--.*?-->", "", prose, flags=re.S)  # a commented-out link is not shown
+    for target in (LINK.findall(prose) + LINK_ANGLE.findall(prose) + LINK_REF.findall(prose)
+                   + LINK_HTML.findall(prose)):
         target = url_unquote(target)  # my%20file.md is the file "my file.md"
         if re.match(r"^[a-zA-Z]+:", target) or target.startswith("//") or target.startswith("mailto:"):
             continue
