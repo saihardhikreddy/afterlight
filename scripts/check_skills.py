@@ -116,10 +116,16 @@ for md in sorted(ROOT.rglob("*.md")):
     prose = re.sub(r"<!--.*?-->", "", prose, flags=re.S)  # a commented-out link is not shown
     for target in (LINK.findall(prose) + LINK_ANGLE.findall(prose) + LINK_REF.findall(prose)
                    + LINK_HTML.findall(prose)):
-        target = url_unquote(target)  # my%20file.md is the file "my file.md"
         if re.match(r"^[a-zA-Z]+:", target) or target.startswith("//") or target.startswith("mailto:"):
             continue
-        if not (md.parent / target).exists():
+        # Resolve the way GitHub does: "img.png?raw=true" is the file img.png (the query was taken
+        # as part of the name, so a working link was reported broken), and "/docs/x.md" starts at
+        # the repo root, not at the filesystem root, where it was looked for and never found.
+        target = url_unquote(target.split("?")[0])  # my%20file.md is the file "my file.md"
+        if not target:
+            continue  # "?tab=readme" alone points back at the page itself
+        base = ROOT if target.startswith("/") else md.parent
+        if not (base / target.lstrip("/")).exists():
             problems.append(f"{md.relative_to(ROOT)}: broken link -> {target}")
 
 # Demos must work offline from a plain folder (see CLAUDE.md): no CDN, and no missing local files.
