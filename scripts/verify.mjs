@@ -12,9 +12,16 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 // Windows, so the server found no files in a folder like "My Projects" or on any Windows drive.
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, "");
 const outDir = join(root, ".verify");
+// WebAssembly.instantiateStreaming refuses anything not served as application/wasm, so a demo
+// that loads a decoder (Draco, Basis, KTX2) failed here while working on any real host.
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
-  ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml",
-  ".woff2": "font/woff2", ".glb": "model/gltf-binary", ".mp4": "video/mp4" };
+  ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+  ".webp": "image/webp", ".avif": "image/avif", ".svg": "image/svg+xml", ".ico": "image/x-icon",
+  ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf",
+  ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream",
+  ".wasm": "application/wasm", ".ktx2": "image/ktx2", ".hdr": "image/vnd.radiance",
+  ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav",
+  ".txt": "text/plain" };
 
 async function findDemos(dir) {
   const found = [];
@@ -39,7 +46,7 @@ const server = createServer(async (req, res) => {
   let body;
   try { body = await readFile(file); }
   catch { res.writeHead(404).end(); return; }
-  res.writeHead(200, { "content-type": types[extname(file)] || "application/octet-stream" }).end(body);
+  res.writeHead(200, { "content-type": types[extname(file).toLowerCase()] || "application/octet-stream" }).end(body);
 }).listen(0, "127.0.0.1");
 await new Promise(r => server.once("listening", r));
 const base = `http://127.0.0.1:${server.address().port}`;
