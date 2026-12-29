@@ -62,11 +62,14 @@ for skill in skills:
             continue
         if line.startswith("  ") or line.startswith("\t"):
             if current_key:
-                meta[current_key] += " " + line.strip()
+                meta[current_key] = (meta[current_key] + " " + line.strip()).lstrip()
         elif ":" in line:
             k, v = line.split(":", 1)
             current_key = k.strip()
-            meta[current_key] = v.strip()
+            v = v.strip()
+            # A YAML block scalar ("description: >-" with the text on the indented lines below)
+            # starts empty; the indicator used to be kept as the first word of the description.
+            meta[current_key] = "" if re.fullmatch(r"[>|][+-]?", v) else v
 
     def unquote(value):
         """YAML allows name: "x" and description: 'y'; compare the value, not the quotes."""
