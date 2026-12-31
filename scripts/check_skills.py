@@ -50,6 +50,12 @@ for skill in skills:
     rel = skill.relative_to(ROOT)
     before = len(problems)
     text = skill.read_text(encoding="utf-8")
+    # Windows editors (Notepad among them) may save UTF-8 with a byte-order mark. The file then
+    # starts with U+FEFF, not "---", and was reported as "missing frontmatter", which sent people
+    # looking for a frontmatter block that was plainly there.
+    if text.startswith("\ufeff"):
+        problems.append(f"{rel}: starts with a UTF-8 byte-order mark; save it as UTF-8 without BOM")
+        continue
     m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
     if not m:
         problems.append(f"{rel}: missing frontmatter")
